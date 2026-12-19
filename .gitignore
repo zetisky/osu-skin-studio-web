@@ -1,0 +1,28 @@
+# Operating System files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+
+# Editors & IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs & temporary files
+*.log
+*.tmp
+*.bak
+
+# Local exported skins / archives (do not commit user skins)
+*.osk
+*.zip
+
+# Environment & secrets
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+secrets.*

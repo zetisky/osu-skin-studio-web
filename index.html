@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="osu-dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>osu! Skin Studio Web — Editor Local</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 36 36" width="28" height="28">
+          <circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" stroke-width="3.2" />
+          <circle cx="18" cy="18" r="7" fill="currentColor" />
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">osu! Skin Studio <span class="badge-local">100% Local &amp; Offline</span></div>
+        <div class="brand-sub" id="projectSubtitle">Neon Studio Starter</div>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button class="btn" id="btnImportOsk" title="Importar arquivo .osk ou .zip">Importar .osk</button>
+      <button class="btn" id="btnImportFolder" title="Importar pasta de skin">Importar Pasta</button>
+      <button class="btn" id="btnSaveWip" title="Salvar progresso localmente">Salvar WIP</button>
+      <button class="btn" id="btnOpenWip" title="Abrir projeto WIP salvo">Abrir WIP</button>
+      <button class="btn btn-primary" id="btnExportOsk" title="Exportar skin pronta como .osk">Exportar .osk</button>
+
+      <div class="topbar-divider"></div>
+
+      <select id="themeSelect" class="select-compact" title="Tema visual">
+        <option value="osu-dark">osu! Dark</option>
+        <option value="slate-dark">Slate Dark</option>
+        <option value="rose-dark">Rose Dark</option>
+        <option value="ocean-dark">Ocean Dark</option>
+        <option value="amethyst-dark">Amethyst Dark</option>
+        <option value="light">Claro</option>
+        <option value="dynamic">Dinâmico (Skin)</option>
+      </select>
+
+      <div class="volume-wrap">
+        <button class="btn btn-icon" id="btnVolume" title="Volume">
+          <span id="volumeIcon">🔊</span>
+        </button>
+        <div class="volume-popover" id="volumePopover">
+          <input type="range" id="volumeSlider" min="0" max="1" step="0.01" value="0.6" />
+          <span id="volumeLabel">60%</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hidden file inputs -->
+  <input type="file" id="fileInputOsk" accept=".osk,.zip" hidden />
+  <input type="file" id="fileInputFolder" webkitdirectory multiple hidden />
+  <input type="file" id="fileInputSlot" multiple hidden />
+  <input type="file" id="fileInputFont" accept=".ttf,.otf,.woff2,.woff" hidden />
+  <input type="file" id="fileInputReplace" hidden />
+  <input type="file" id="fileInputPreviewBg" accept="image/*" hidden />
+
+  <!-- Main Shell -->
+  <div class="app-shell">
+    <!-- Left Navigation -->
+    <nav class="sidebar-nav" aria-label="Seções">
+      <button class="nav-item active" data-tab="build">
+        <span class="nav-ico">◈</span><span>Montar Skin</span>
+      </button>
+      <button class="nav-item" data-tab="preview">
+        <span class="nav-ico">▶</span><span>Preview</span>
+      </button>
+      <button class="nav-item" data-tab="hud">
+        <span class="nav-ico">№</span><span>HUD &amp; Números</span>
+      </button>
+      <button class="nav-item" data-tab="playfield">
+        <span class="nav-ico">⊞</span><span>Playfield &amp; Layout</span>
+      </button>
+      <button class="nav-item" data-tab="ini">
+        <span class="nav-ico">≡</span><span>skin.ini</span>
+      </button>
+      <button class="nav-item" data-tab="library">
+        <span class="nav-ico">▦</span><span>Biblioteca</span>
+      </button>
+      <button class="nav-item" data-tab="files">
+        <span class="nav-ico">▤</span><span>Arquivos</span>
+      </button>
+      <div class="nav-footer">
+        <div class="nav-stat"><span id="statFiles">0</span> arquivos</div>
+        <div class="nav-stat" id="unsavedBadge" hidden>• Alterações não salvas</div>
+      </div>
+    </nav>
+
+    <!-- Center Workspace -->
+    <main class="workspace">
+      <!-- Tab: Build -->
+      <section class="tab-panel active" id="tab-build">
+        <div class="panel-header">
+          <div>
+            <h1>Montar Skin</h1>
+            <p class="muted">Clique em qualquer parte para trocar, recolorir ou testar sons. Arraste arquivos <code>.osk</code> ou pastas para importar.</p>
+          </div>
+          <div class="header-tools">
+            <button class="btn" id="btnSwapAllSounds">Trocar todos os sons…</button>
+            <button class="btn" id="btnSwapHitsounds">Trocar hitsounds…</button>
+          </div>
+        </div>
+        <div id="buildGroups"></div>
+      </section>
+
+      <!-- Tab: Full Widescreen Gameplay Preview -->
+      <section class="tab-panel" id="tab-preview">
+        <div class="panel-header">
+          <div>
+            <h1>Preview de Gameplay</h1>
+            <p class="muted">Simulação realista em palco <code>512×384</code> (16:9) com jumps, slider reverso, stream, spinner, mods e HUD.</p>
+          </div>
+          <div class="header-tools">
+            <button class="btn" id="btnPreviewBg">Trocar fundo…</button>
+            <button class="btn" id="btnPreviewBgReset" title="Voltar ao fundo padrão">Fundo padrão</button>
+            <button class="btn btn-primary" id="btnFullFullscreen">⛶ Tela cheia</button>
+          </div>
+        </div>
+
+        <div class="full-preview-stage" id="fullPreviewStage">
+          <canvas id="fullPreviewCanvas" width="1280" height="720"></canvas>
+        </div>
+
+        <div class="card preview-toolbar-card">
+          <div class="timeline-row">
+            <button class="btn btn-primary btn-xs" id="btnFullPlayPause">⏸ Pausar</button>
+            <span class="time-readout" id="fullTimeLabel">00:02.6 / 00:12.0</span>
+            <input type="range" id="fullTimeline" class="timeline-scrubber" min="0" max="12000" step="10" value="2650" />
+
+            <div class="mode-segmented" role="group" aria-label="Modo do preview">
+              <button type="button" class="btn btn-xs active" id="btnModeAuto">Auto</button>
+              <button type="button" class="btn btn-xs" id="btnModePlay">Jogar (Z/X)</button>
+            </div>
+
+            <div class="mods-group" role="group" aria-label="Mods">
+              <button type="button" class="mod-pill" id="modHd" title="Hidden">HD</button>
+              <button type="button" class="mod-pill" id="modHr" title="Hard Rock">HR</button>
+              <button type="button" class="mod-pill" id="modDt" title="Double Time">DT</button>
+            </div>
+          </div>
+
+          <div class="preview-sliders-row">
+            <label class="slider-chip">CS <strong id="fullCsVal">4.0</strong>
+              <input type="range" id="fullCs" min="2" max="7" step="0.1" value="4.0" />
+            </label>
+            <label class="slider-chip">AR <strong id="fullArVal">9.0</strong>
+              <input type="range" id="fullAr" min="7" max="10" step="0.1" value="9.0" />
+            </label>
+            <label class="slider-chip">Dim <strong id="fullDimVal">80%</strong>
+              <input type="range" id="fullDim" min="0" max="100" step="5" value="80" />
+            </label>
+            <label class="toggle-inline"><input type="checkbox" id="fullShowHud" checked /><span>HUD</span></label>
+            <label class="toggle-inline"><input type="checkbox" id="fullAutoSounds" /><span>Sons no Auto</span></label>
+            <div class="res-toggle-wrap">
+              <div class="mode-segmented" role="group" aria-label="Resolução dos sprites">
+                <button type="button" class="btn btn-xs active" id="btnResHd" title="Usar sprites @2x (monitores ≥800px de altura)">HD (@2x)</button>
+                <button type="button" class="btn btn-xs" id="btnResSd" title="Usar sprites 1x normais (monitores <800px de altura)">SD (1x)</button>
+              </div>
+              <span class="res-info-pill" id="previewResInfo">HD</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab: HUD & Numbers -->
+      <section class="tab-panel" id="tab-hud">
+        <div class="panel-header">
+          <div>
+            <h1>HUD &amp; Números</h1>
+            <p class="muted">Edite números de círculo, score, combo, resultados e barra de vida. Ajuste o espaçamento (overlap) com preview ao vivo.</p>
+          </div>
+          <div class="header-tools">
+            <button class="btn btn-primary" id="btnOpenNumberGen">Gerar números de fonte…</button>
+          </div>
+        </div>
+
+        <div class="card overlap-card">
+          <h3>Espaçamento dos números (skin.ini)</h3>
+          <div class="overlap-grid">
+            <div class="overlap-item">
+              <div class="overlap-meta">
+                <label for="ovHitCircle">HitCircleOverlap</label>
+                <span id="ovHitCircleVal">2</span>
+              </div>
+              <input type="range" id="ovHitCircle" min="-20" max="40" step="1" value="2" />
+              <canvas class="strip-canvas" id="stripHitNumbers" width="320" height="58"></canvas>
+            </div>
+            <div class="overlap-item">
+              <div class="overlap-meta">
+                <label for="ovScore">ScoreOverlap</label>
+                <span id="ovScoreVal">2</span>
+              </div>
+              <input type="range" id="ovScore" min="-20" max="40" step="1" value="2" />
+              <canvas class="strip-canvas" id="stripScoreNumbers" width="320" height="58"></canvas>
+            </div>
+            <div class="overlap-item">
+              <div class="overlap-meta">
+                <label for="ovCombo">ComboOverlap</label>
+                <span id="ovComboVal">2</span>
+              </div>
+              <input type="range" id="ovCombo" min="-20" max="40" step="1" value="2" />
+              <canvas class="strip-canvas" id="stripComboNumbers" width="320" height="58"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="slot-grid" id="hudSlotsGrid"></div>
+      </section>
+
+      <!-- Tab: Playfield & Layout -->
+      <section class="tab-panel" id="tab-playfield">
+        <div class="panel-header">
+          <div>
+            <h1>Playfield &amp; Layout</h1>
+            <p class="muted">Oculte elementos distrativos, gere borda de playfield (<code>scorebar-bg.png</code>) e posicione widgets do osu!lazer (<code>MainHUDComponents.json</code>).</p>
+          </div>
+        </div>
+
+        <div class="playfield-two-col">
+          <!-- Hideable Elements -->
+          <div class="card">
+            <h3>Ocultar elementos (PNG transparente 1×1 na exportação)</h3>
+            <div class="hideable-list" id="hideableList"></div>
+          </div>
+
+          <!-- Playfield Border Generator -->
+          <div class="card">
+            <div class="card-title-row">
+              <h3>Borda do Playfield (scorebar-bg.png)</h3>
+              <label class="toggle-inline">
+                <input type="checkbox" id="borderEnabled" />
+                <span>Aplicar ao skin</span>
+              </label>
+            </div>
+            <canvas class="border-preview" id="borderPreviewCanvas" width="460" height="264"></canvas>
+            <div class="form-grid-compact">
+              <label>Estilo
+                <select id="borderStyle">
+                  <option value="full">Completa</option>
+                  <option value="corners">Cantos</option>
+                  <option value="none">Sem borda</option>
+                </select>
+              </label>
+              <label>Espessura (px)
+                <input type="number" id="borderThickness" min="0" max="30" value="2" />
+              </label>
+              <label>Cor da borda
+                <input type="color" id="borderColor" value="#404048" />
+              </label>
+              <label>Opacidade borda
+                <input type="range" id="borderOpacity" min="0" max="1" step="0.05" value="1" />
+              </label>
+              <label>Área externa
+                <select id="borderOutside">
+                  <option value="solid">Sólida</option>
+                  <option value="striped">Listrada</option>
+                  <option value="none">Transparente</option>
+                </select>
+              </label>
+              <label>Cor externa
+                <input type="color" id="borderOutsideColor" value="#000000" />
+              </label>
+              <label>Opacidade externa
+                <input type="range" id="borderOutsideOpacity" min="0" max="1" step="0.05" value="0.2" />
+              </label>
+              <label>Largura canto / listra
+                <input type="number" id="borderCorner" min="4" max="200" value="60" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- osu!lazer HUD Layout Editor -->
+        <div class="card hud-editor-card">
+          <div class="card-title-row">
+            <div>
+              <h3>Editor Visual de HUD — osu!lazer (MainHUDComponents.json)</h3>
+              <p class="muted small">Arraste no palco 1366×768 (snap automático nos cantos; segure Alt para soltar). Use as setas do teclado ou os botões para ajuste fino.</p>
+            </div>
+            <label class="toggle-inline">
+              <input type="checkbox" id="hudLayoutEnabled" />
+              <span>Incluir na exportação</span>
+            </label>
+          </div>
+
+          <div class="hud-editor-wrap">
+            <canvas id="hudEditorCanvas" width="760" height="428" tabindex="0"></canvas>
+            <div class="hud-inspector">
+              <div class="row-gap">
+                <select id="hudAddSelect"></select>
+                <button class="btn" id="btnHudAdd">Adicionar</button>
+              </div>
+              <div class="row-gap">
+                <button class="btn btn-xs" id="btnHudReset">Restaurar padrão</button>
+                <button class="btn btn-xs btn-danger" id="btnHudDelete" disabled>Remover</button>
+              </div>
+              <label class="toggle-inline">
+                <input type="checkbox" id="hudSnapToggle" checked />
+                <span>Snap magnético (cantos e guias)</span>
+              </label>
+
+              <div class="hud-sel-box" id="hudSelBox">
+                <div class="muted small">Selecione um componente no palco</div>
+              </div>
+
+              <div class="hud-sel-controls" id="hudSelControls" hidden>
+                <div class="anchor-pair">
+                  <div>
+                    <div class="mini-label">Anchor</div>
+                    <div class="grid-3x3" id="anchorGrid"></div>
+                  </div>
+                  <div>
+                    <div class="mini-label">Origin</div>
+                    <div class="grid-3x3" id="originGrid"></div>
+                  </div>
+                </div>
+                <div class="form-grid-compact">
+                  <label>Pos X <input type="number" step="1" id="hudPosX" /></label>
+                  <label>Pos Y <input type="number" step="1" id="hudPosY" /></label>
+                </div>
+                <label class="mini-label">Escala: <span id="hudScaleVal">1.00</span>
+                  <input type="range" id="hudScale" min="0.2" max="2.5" step="0.02" value="1" />
+                </label>
+
+                <div class="mini-label">Alinhar na tela</div>
+                <div class="hud-align-grid">
+                  <button type="button" class="btn btn-xs" data-hud-align="left" title="Alinhar à esquerda">⇤ Esq</button>
+                  <button type="button" class="btn btn-xs" data-hud-align="centerH" title="Centralizar horizontalmente">⇔ Centro H</button>
+                  <button type="button" class="btn btn-xs" data-hud-align="right" title="Alinhar à direita">⇥ Dir</button>
+                  <button type="button" class="btn btn-xs" data-hud-align="top" title="Alinhar ao topo">⤒ Topo</button>
+                  <button type="button" class="btn btn-xs" data-hud-align="centerV" title="Centralizar verticalmente">⇕ Centro V</button>
+                  <button type="button" class="btn btn-xs" data-hud-align="bottom" title="Alinhar à base">⤓ Base</button>
+                </div>
+
+                <div class="hud-tools-pair">
+                  <div>
+                    <div class="mini-label">Encaixar (cantos &amp; centro)</div>
+                    <div class="snap-pad-3x3" id="hudScreenSnapGrid">
+                      <button type="button" data-snap-x="0" data-snap-y="0" title="Canto superior esquerdo">↖</button>
+                      <button type="button" data-snap-x="0.5" data-snap-y="0" title="Topo centro">↑</button>
+                      <button type="button" data-snap-x="1" data-snap-y="0" title="Canto superior direito">↗</button>
+                      <button type="button" data-snap-x="0" data-snap-y="0.5" title="Esquerda centro">←</button>
+                      <button type="button" data-snap-x="0.5" data-snap-y="0.5" title="Centro da tela">◎</button>
+                      <button type="button" data-snap-x="1" data-snap-y="0.5" title="Direita centro">→</button>
+                      <button type="button" data-snap-x="0" data-snap-y="1" title="Canto inferior esquerdo">↙</button>
+                      <button type="button" data-snap-x="0.5" data-snap-y="1" title="Base centro">↓</button>
+                      <button type="button" data-snap-x="1" data-snap-y="1" title="Canto inferior direito">↘</button>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="mini-label">Mover (setas)</div>
+                    <div class="nudge-dpad">
+                      <span class="dpad-spacer"></span>
+                      <button type="button" data-nudge-x="0" data-nudge-y="-1" title="Mover para cima">▲</button>
+                      <span class="dpad-spacer"></span>
+                      <button type="button" data-nudge-x="-1" data-nudge-y="0" title="Mover para esquerda">◄</button>
+                      <button type="button" id="btnHudCenterAll" title="Centralizar na tela">◎</button>
+                      <button type="button" data-nudge-x="1" data-nudge-y="0" title="Mover para direita">►</button>
+                      <span class="dpad-spacer"></span>
+                      <button type="button" data-nudge-x="0" data-nudge-y="1" title="Mover para baixo">▼</button>
+                      <span class="dpad-spacer"></span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="row-between">
+                  <span class="muted tiny">Setas: 1px · Shift: 10px · Alt: 0.5px</span>
+                  <select id="hudNudgeStep" class="select-compact" title="Passo das setas do mouse">
+                    <option value="0.5">0.5px</option>
+                    <option value="1" selected>1px</option>
+                    <option value="5">5px</option>
+                    <option value="10">10px</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="json-preview-head">
+                <span class="mini-label">MainHUDComponents.json</span>
+                <button class="btn btn-xs" id="btnCopyHudJson">Copiar JSON</button>
+              </div>
+              <textarea id="hudJsonPreview" readonly rows="6"></textarea>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab: skin.ini -->
+      <section class="tab-panel" id="tab-ini">
+        <div class="panel-header">
+          <div>
+            <h1>Configurações skin.ini</h1>
+            <p class="muted">Edição bidirecional instantânea: altere nos campos rápidos ou edite o texto bruto diretamente.</p>
+          </div>
+        </div>
+
+        <div class="ini-split">
+          <div class="card">
+            <h3>Campos rápidos</h3>
+            <div class="form-grid-compact">
+              <label>Nome da skin
+                <input type="text" id="iniName" />
+              </label>
+              <label>Autor
+                <input type="text" id="iniAuthor" />
+              </label>
+              <label>Versão
+                <input type="text" id="iniVersion" value="2.5" />
+              </label>
+            </div>
+
+            <div class="sub-block">
+              <div class="row-between">
+                <h4>Combo Colours</h4>
+                <button class="btn btn-xs" id="btnAddCombo">+ Adicionar cor</button>
+              </div>
+              <div class="combo-list" id="comboList"></div>
+            </div>
+
+            <div class="sub-block">
+              <h4>Cores do Slider</h4>
+              <div class="form-grid-compact">
+                <label>SliderBorder
+                  <input type="color" id="iniSliderBorder" value="#ffffff" />
+                </label>
+                <label class="toggle-inline">
+                  <input type="checkbox" id="iniUseTrackOverride" />
+                  <span>Usar SliderTrackOverride</span>
+                </label>
+                <label>Cor da trilha
+                  <input type="color" id="iniSliderTrack" value="#141622" />
+                </label>
+              </div>
+            </div>
+
+            <div class="sub-block">
+              <h4>Comportamento</h4>
+              <div class="check-grid">
+                <label class="toggle-inline"><input type="checkbox" id="iniCursorExpand" /><span>CursorExpand</span></label>
+                <label class="toggle-inline"><input type="checkbox" id="iniCursorRotate" /><span>CursorRotate</span></label>
+                <label class="toggle-inline"><input type="checkbox" id="iniCursorCentre" /><span>CursorCentre</span></label>
+                <label class="toggle-inline"><input type="checkbox" id="iniSliderBallTint" /><span>AllowSliderBallTint</span></label>
+                <label class="toggle-inline"><input type="checkbox" id="iniOverlayAbove" /><span>HitCircleOverlayAboveNumber</span></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="card ini-raw-card">
+            <div class="row-between">
+              <h3>skin.ini (bruto)</h3>
+              <span class="muted small">Sincronizado ao vivo</span>
+            </div>
+            <textarea id="iniRawEditor" spellcheck="false"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab: Library -->
+      <section class="tab-panel" id="tab-library">
+        <div class="panel-header">
+          <div>
+            <h1>Biblioteca Local</h1>
+            <p class="muted">Skins e cursores salvos localmente no seu navegador (IndexedDB). Nada sai do seu computador.</p>
+          </div>
+          <div class="header-tools">
+            <input type="search" id="librarySearch" class="search-input" placeholder="Buscar skin ou cursor…" />
+            <button class="btn btn-primary" id="btnLibImport">Importar skin…</button>
+          </div>
+        </div>
+
+        <div class="dropzone" id="libraryDropzone">
+          Arraste e solte arquivos <strong>.osk</strong>, <strong>.zip</strong> ou uma <strong>pasta de skin</strong> aqui para adicionar à biblioteca.
+        </div>
+
+        <h2 class="section-heading">Skins Importadas</h2>
+        <div class="library-grid" id="librarySkinsGrid"></div>
+
+        <h2 class="section-heading">Cursores Salvos</h2>
+        <div class="library-grid" id="libraryCursorsGrid"></div>
+      </section>
+
+      <!-- Tab: Files -->
+      <section class="tab-panel" id="tab-files">
+        <div class="panel-header">
+          <div>
+            <h1>Arquivos do Projeto</h1>
+            <p class="muted">Visualize, substitua, baixe ou remova qualquer arquivo individual presente na skin.</p>
+          </div>
+          <div class="header-tools">
+            <input type="search" id="filesSearch" class="search-input" placeholder="Filtrar por nome…" />
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <table class="files-table">
+            <thead>
+              <tr>
+                <th>Preview</th>
+                <th>Arquivo</th>
+                <th>Slot</th>
+                <th>Tamanho</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="filesTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- Right Persistent Preview Sidebar -->
+    <aside class="preview-sidebar">
+      <div class="card preview-card">
+        <div class="row-between">
+          <h3>Inspetor de Hit Circle</h3>
+          <div class="row-gap" style="gap:6px">
+            <button type="button" class="btn btn-xs" id="btnInspectorRes" title="Alternar preview entre HD (@2x) e SD (1x)">@2x</button>
+            <span class="muted small" id="comboIndicator">Combo 1</span>
+          </div>
+        </div>
+        <canvas id="hitCircleCanvas" width="296" height="210"></canvas>
+        <div class="preview-controls">
+          <div class="combo-dots" id="inspectorComboDots"></div>
+          <label class="mini-label">Approach Circle: <span id="approachVal">1.45×</span>
+            <input type="range" id="approachSlider" min="0.95" max="2.2" step="0.05" value="1.45" />
+          </label>
+        </div>
+      </div>
+
+      <div class="card preview-card">
+        <div class="row-between">
+          <h3>Preview de Gameplay</h3>
+          <div class="row-gap" style="gap:4px">
+            <button class="btn btn-xs" id="btnExpandPreview" title="Abrir em tela cheia na aba Preview">⛶ Expandir</button>
+            <button class="btn btn-xs" id="btnPreviewPlayPause">⏸</button>
+          </div>
+        </div>
+        <canvas id="scenePreviewCanvas" width="300" height="169"></canvas>
+        <div class="preview-controls">
+          <div class="row-between">
+            <label class="toggle-inline"><input type="checkbox" id="chkInteractiveMode" /><span>Mouse interativo</span></label>
+            <label class="toggle-inline"><input type="checkbox" id="chkShowHud" checked /><span>HUD</span></label>
+          </div>
+          <label class="mini-label">Circle Size (CS): <span id="csScaleVal">4.0</span>
+            <input type="range" id="csScaleSlider" min="2" max="7" step="0.1" value="4.0" />
+          </label>
+          <p class="muted tiny">Dica: clique em "Expandir" para ver em 16:9 com slider reverso, stream, spinner e mods!</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Drag Overlay -->
+  <div class="drag-overlay" id="dragOverlay" hidden>
+    <div class="drag-overlay-box">
+      <div class="drag-overlay-icon">⬇</div>
+      <div>Solte seu arquivo <strong>.osk</strong>, <strong>.zip</strong> ou pasta de skin aqui</div>
+    </div>
+  </div>
+
+  <!-- Modal Backdrop -->
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <!-- Slot Picker Modal -->
+    <div class="modal" id="modalPicker" hidden>
+      <div class="modal-header">
+        <h2 id="pickerTitle">Escolher parte</h2>
+        <button class="btn btn-icon modal-close" data-close>✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="row-between modal-toolbar">
+          <div class="row-gap">
+            <button class="btn btn-primary" id="btnPickerUpload">Enviar arquivo(s)…</button>
+            <button class="btn btn-danger" id="btnPickerClear">Limpar slot</button>
+          </div>
+          <span class="muted small" id="pickerCount">0 opções na biblioteca</span>
+        </div>
+        <div class="picker-grid" id="pickerGrid"></div>
+      </div>
+    </div>
+
+    <!-- Recolor Studio Modal -->
+    <div class="modal modal-wide" id="modalRecolor" hidden>
+      <div class="modal-header">
+        <h2 id="recolorTitle">Recolorir &amp; Redimensionar</h2>
+        <button class="btn btn-icon modal-close" data-close>✕</button>
+      </div>
+      <div class="modal-body recolor-layout">
+        <div class="recolor-previews">
+          <div class="recolor-box">
+            <div class="mini-label">Original</div>
+            <div class="checker-box"><canvas id="recolorBefore" width="220" height="220"></canvas></div>
+          </div>
+          <div class="recolor-box">
+            <div class="mini-label">Resultado</div>
+            <div class="checker-box"><canvas id="recolorAfter" width="220" height="220"></canvas></div>
+          </div>
+        </div>
+        <div class="recolor-controls">
+          <label>Modo de mistura
+            <select id="rcMode"></select>
+          </label>
+          <label>Padrão
+            <select id="rcPattern"></select>
+          </label>
+          <div class="sub-block">
+            <div class="row-between">
+              <span class="mini-label">Cores (1–5)</span>
+              <button class="btn btn-xs" id="btnRcAddColor">+ Cor</button>
+            </div>
+            <div id="rcColorsList"></div>
+          </div>
+          <label class="mini-label">Força: <span id="rcStrengthVal">100%</span>
+            <input type="range" id="rcStrength" min="0" max="1" step="0.02" value="1" />
+          </label>
+          <label class="mini-label">Detalhe (Tint): <span id="rcDetailVal">100%</span>
+            <input type="range" id="rcDetail" min="0" max="1" step="0.02" value="1" />
+          </label>
+          <label class="mini-label">Ângulo: <span id="rcAngleVal">45°</span>
+            <input type="range" id="rcAngle" min="0" max="360" step="1" value="45" />
+          </label>
+          <label class="mini-label">Escala: <span id="rcScaleVal">1.00×</span>
+            <input type="range" id="rcScale" min="0.4" max="2" step="0.05" value="1" />
+          </label>
+          <div class="row-gap modal-footer-actions">
+            <label class="toggle-inline"><input type="checkbox" id="rcSaveCursor" /><span>Salvar preset de cursor</span></label>
+            <button class="btn btn-primary" id="btnRcApply">Aplicar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Number Generator Modal -->
+    <div class="modal modal-wide" id="modalNumberGen" hidden>
+      <div class="modal-header">
+        <h2>Gerar Números a partir de Fonte</h2>
+        <button class="btn btn-icon modal-close" data-close>✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="checker-box numgen-preview-wrap">
+          <canvas id="numGenCanvas" width="700" height="120"></canvas>
+        </div>
+        <div class="form-grid-3">
+          <label>Conjunto alvo
+            <select id="ngKind">
+              <option value="hitnumbers">Hit Circle Numbers (default-0..9)</option>
+              <option value="scorenumbers">Score Numbers (score-0..9, %.,x)</option>
+              <option value="combonumbers">Combo Numbers (combo-0..9, x)</option>
+            </select>
+          </label>
+          <label>Fonte
+            <select id="ngFont"></select>
+          </label>
+          <div class="align-end">
+            <button class="btn" id="btnNgLoadFont">Carregar .ttf / .otf…</button>
+          </div>
+          <label>Tamanho base (px)
+            <input type="number" id="ngPx" min="16" max="140" value="56" />
+          </label>
+          <label>Cor principal
+            <input type="color" id="ngFill1" value="#ffffff" />
+          </label>
+          <label>Cor gradiente (2)
+            <div class="row-gap">
+              <input type="checkbox" id="ngUseGrad" />
+              <input type="color" id="ngFill2" value="#ff80bf" />
+            </div>
+          </label>
+          <label>Contorno (cor)
+            <input type="color" id="ngOutline" value="#000000" />
+          </label>
+          <label>Espessura contorno
+            <input type="number" id="ngOutlineW" min="0" max="16" step="0.5" value="2.5" />
+          </label>
+          <label>Overlap no preview
+            <input type="number" id="ngOverlap" min="-15" max="30" value="2" />
+          </label>
+        </div>
+        <div class="row-between modal-footer-actions">
+          <div class="row-gap">
+            <label class="toggle-inline"><input type="checkbox" id="ngBold" checked /><span>Negrito</span></label>
+            <label class="toggle-inline"><input type="checkbox" id="ngItalic" /><span>Itálico</span></label>
+            <label class="toggle-inline"><input type="checkbox" id="ngShadow" checked /><span>Sombra / brilho</span></label>
+          </div>
+          <button class="btn btn-primary" id="btnNgApply">Gerar 1x + @2x e aplicar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- WIP Modal -->
+    <div class="modal" id="modalWip" hidden>
+      <div class="modal-header">
+        <h2 id="wipModalTitle">Projetos WIP</h2>
+        <button class="btn btn-icon modal-close" data-close>✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="row-gap" id="wipSaveBar">
+          <input type="text" id="wipNameInput" class="search-input" placeholder="Nome do WIP…" style="flex:1" />
+          <button class="btn btn-primary" id="btnConfirmSaveWip">Salvar WIP</button>
+        </div>
+        <div class="wip-list" id="wipList"></div>
+      </div>
+    </div>
+
+    <!-- Partial Import Modal -->
+    <div class="modal" id="modalPartial" hidden>
+      <div class="modal-header">
+        <h2 id="partialTitle">Usar partes da skin</h2>
+        <button class="btn btn-icon modal-close" data-close>✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted small">Selecione quais elementos você deseja copiar desta skin para o projeto atual:</p>
+        <div class="check-list" id="partialList"></div>
+        <div class="row-end modal-footer-actions">
+          <button class="btn btn-primary" id="btnPartialApply">Importar selecionados</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
